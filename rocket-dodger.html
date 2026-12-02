@@ -86,9 +86,18 @@ function autopilot() {
     if (a.x + a.r > ROCKET_X - 60 && a.x - a.r < ROCKET_X + 420) { threat = a; break; }
   }
   if (!threat) { thrusting = rocketY > H * 0.55; return; }
-  // steer for the middle of the gap beside the threat
-  const target = threat.y > H / 2 ? threat.y - threat.r - 190 : threat.y + threat.r + 190;
-  thrusting = rocketY > target;
+  // pick the side with the larger real gap, and keep the target inside the
+  // safe band so the rocket never steers into the ceiling/floor clamps
+  const above = threat.y - threat.r - 40;        // clearance above the threat
+  const below = H - 40 - (threat.y + threat.r);  // clearance below it
+  const gap = 190;
+  let target;
+  if (above >= gap && above >= below) target = threat.y - threat.r - gap;
+  else if (below >= gap) target = threat.y + threat.r + gap;
+  else target = above > below ? 80 : H - 80;     // no full gap: take the wider side
+  target = Math.max(80, Math.min(H - 80, target));
+  // velocity-aware thrust: aim at where the rocket will be, not where it is
+  thrusting = rocketY + rocketV * 0.15 > target;
 }
 
 function step(dt) {
